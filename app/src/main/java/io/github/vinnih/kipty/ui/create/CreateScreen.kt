@@ -189,8 +189,7 @@ fun CreateTopBar(
                         modifier = Modifier.size(32.dp)
                     )
                 }
-            },
-            expandedHeight = 100.dp
+            }
         )
         HorizontalDivider()
     }

@@ -13,4 +13,6 @@ interface ConfigurationController {
     fun updateProfileIcon(file: File)
 
     fun updateUsername(username: String)
+
+    fun clearAudioCreationError()
 }

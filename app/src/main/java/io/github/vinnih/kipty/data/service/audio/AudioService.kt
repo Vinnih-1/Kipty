@@ -1,10 +1,10 @@
 package io.github.vinnih.kipty.data.service.audio
 
 import android.content.Context
-import com.arthenica.ffmpegkit.FFmpegKit
-import com.arthenica.ffmpegkit.FFprobeKit
-import com.arthenica.ffmpegkit.ReturnCode
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import java.io.File
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.io.nameWithoutExtension
@@ -13,67 +13,62 @@ import kotlinx.coroutines.withContext
 
 @Singleton
 class AudioService @Inject constructor() {
+    private val codecPipeline = AudioCodecPipeline()
 
     fun resample(
         file: File,
         sampleRate: Int = 48000,
-        channels: Int = 1,
         bitrate: Int = 128,
-        format: OutputFormat = OutputFormat.MP3,
-        context: Context
+        format: OutputFormat = OutputFormat.M4A,
+        context: Context,
+        shouldCancel: () -> Boolean = { false }
     ): File {
         val outputFile = File(
             context.cacheDir,
-            "${file.nameWithoutExtension}_resampled.${format.extension}"
+            "${file.nameWithoutExtension}_resampled_${UUID.randomUUID()}.${format.extension}"
         )
 
-        val command = buildString {
-            append("-i \"${file.absolutePath}\" ")
-            append("-ar $sampleRate ")
-            append("-ac $channels ")
-
-            when (format) {
-                OutputFormat.MP3 -> {
-                    append("-b:a ${bitrate}k ")
-                }
-
-                OutputFormat.WAV -> {
-                    append("-c:a pcm_s16le ")
-                }
-
-                OutputFormat.OPUS -> {
-                    append("-c:a libopus ")
-                    append("-b:a ${bitrate}k ")
-                }
-            }
-
-            append("-y ")
-            append("\"${outputFile.absolutePath}\"")
-        }
-
-        val session = FFmpegKit.execute(command)
-
-        if (!ReturnCode.isSuccess(session.returnCode)) {
-            throw Exception("Resample failure: ${session.failStackTrace}")
-        }
-
-        return outputFile
+        return codecPipeline.transcode(
+            inputFile = file,
+            outputFile = outputFile,
+            outputSampleRate = sampleRate,
+            bitrateKbps = bitrate,
+            outputFormat = format,
+            shouldCancel = shouldCancel
+        )
     }
 
     suspend fun getAudioDuration(filePath: String): Long? = withContext(Dispatchers.IO) {
+        val extractor = MediaExtractor()
         try {
-            val session = FFprobeKit.execute(
-                "-v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 \"$filePath\""
-            )
+            extractor.setDataSource(filePath)
+            val audioTrack = (0 until extractor.trackCount).firstOrNull { track ->
+                extractor.getTrackFormat(track)
+                    .getString(MediaFormat.KEY_MIME)
+                    ?.startsWith("audio/") == true
+            } ?: return@withContext null
 
-            if (session.returnCode.isValueSuccess) {
-                session.output?.trim()?.toDoubleOrNull()?.times(1000)?.toLong()
-            } else {
-                null
+            val trackFormat = extractor.getTrackFormat(audioTrack)
+            if (trackFormat.containsKey(MediaFormat.KEY_DURATION)) {
+                val durationUs = trackFormat.getLong(MediaFormat.KEY_DURATION)
+                if (durationUs > 0) return@withContext durationUs / 1000L
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
+
+            extractor.selectTrack(audioTrack)
+            var lastSampleTimeUs = -1L
+            while (extractor.sampleTrackIndex >= 0) {
+                val sampleTimeUs = extractor.sampleTime
+                if (sampleTimeUs >= 0) lastSampleTimeUs = maxOf(lastSampleTimeUs, sampleTimeUs)
+                if (!extractor.advance()) break
+            }
+            lastSampleTimeUs.takeIf { it > 0 }?.div(1000L)
+        } catch (_: Exception) {
             null
+        } finally {
+            runCatching { extractor.release() }
         }
     }
+
+    fun openPcmWavStream(file: File, sampleRate: Int = 16000) =
+        openWavPcm16MonoStream(file, sampleRate)
 }

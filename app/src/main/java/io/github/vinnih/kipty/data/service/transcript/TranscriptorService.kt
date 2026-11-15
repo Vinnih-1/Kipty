@@ -5,10 +5,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.vinnih.kipty.data.service.audio.AudioService
 import io.github.vinnih.kipty.data.service.audio.OutputFormat
 import java.io.File
+import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -50,23 +52,23 @@ class TranscriptorService @Inject constructor(
         val wavFile = audioService.resample(
             file = audioFile,
             sampleRate = 16000,
-            channels = 1,
             format = OutputFormat.WAV,
             context = context
         )
-        val inputStream = wavFile.inputStream()
-        inputStream.skip(44)
-
-        val model = modelDeferred.await()
         val jsonLines = StringBuilder()
+        var inputStream: InputStream? = null
 
         try {
+            val pcmStream = audioService.openPcmWavStream(wavFile, sampleRate = 16000)
+            inputStream = pcmStream
+            val model = modelDeferred.await()
+
             suspendCancellableCoroutine { continuation ->
                 val recognizer = Recognizer(model, 16000f).apply {
                     setWords(true)
                 }
 
-                speechStreamService = SpeechStreamService(recognizer, inputStream, 16000f)
+                speechStreamService = SpeechStreamService(recognizer, pcmStream, 16000f)
 
                 continuation.invokeOnCancellation {
                     speechStreamService.stop()
@@ -105,10 +107,12 @@ class TranscriptorService @Inject constructor(
                     }
                 })
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             onFailure(e)
         } finally {
-            inputStream.close()
+            inputStream?.close()
             wavFile.delete()
         }
 

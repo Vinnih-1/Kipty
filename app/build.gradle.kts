@@ -145,7 +145,6 @@ dependencies {
     implementation(libs.worker.runtime.ktx)
     implementation(libs.google.accompanist.permission)
     implementation(libs.coil.compose)
-    implementation(libs.ffmpeg.kit)
     implementation(libs.vosk.android)
 
     ksp(libs.androidx.hilt.compiler)

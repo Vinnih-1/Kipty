@@ -99,16 +99,18 @@ class SpeechViewModel @Inject constructor(
         val resampledFile = resampleAudioUseCase(
             file = File(recordPath.value),
             sampleRate = 16000,
-            channels = 1,
             format = OutputFormat.WAV
         )
 
-        calculateScoreUseCase(
-            phrase = phrase,
-            audioFile = resampledFile,
-            onSuccess = { result.value = it }
-        )
-        resampledFile.delete()
+        try {
+            calculateScoreUseCase(
+                phrase = phrase,
+                audioFile = resampledFile,
+                onSuccess = { result.value = it }
+            )
+        } finally {
+            resampledFile.delete()
+        }
 
         transferAudioUseCase(
             recordPath = recordPath.value,

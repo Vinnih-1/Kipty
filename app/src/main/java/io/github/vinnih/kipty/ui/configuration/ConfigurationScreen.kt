@@ -3,6 +3,7 @@ package io.github.vinnih.kipty.ui.configuration
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -432,6 +433,13 @@ fun ConfigurationScreen(
     val uiState by configurationController.uiState.collectAsState()
     val context = LocalContext.current
     var showNoticeSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.audioCreationError) {
+        uiState.audioCreationError?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            configurationController.clearAudioCreationError()
+        }
+    }
 
     if (uiState.isLoadingSettings) return
 

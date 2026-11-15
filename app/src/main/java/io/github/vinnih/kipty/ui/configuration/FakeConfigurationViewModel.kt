@@ -16,4 +16,6 @@ class FakeConfigurationViewModel(
     override fun updateProfileIcon(file: File) {}
 
     override fun updateUsername(username: String) {}
+
+    override fun clearAudioCreationError() {}
 }

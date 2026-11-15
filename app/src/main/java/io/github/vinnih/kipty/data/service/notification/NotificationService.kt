@@ -96,4 +96,23 @@ class NotificationService @Inject constructor(
             notificationManager.notify(notificationObject.id, notification)
         }
     }
+
+    suspend fun notifyAudioImportFailure(message: String) {
+        val receiveAlert = appPreferencesRepository.appSettingsFlow.first().receiveAlert
+        if (!receiveAlert) return
+
+        val notificationManager = context.getSystemService(
+            Context.NOTIFICATION_SERVICE
+        ) as NotificationManager
+        val notificationObject = NotificationObject(
+            id = Random.nextInt(2000, 3000),
+            channel = NotificationChannels.AUDIO_CREATED,
+            title = "Audio could not be imported",
+            content = message
+        )
+        notificationManager.notify(
+            notificationObject.id,
+            defaultNotification(notificationObject)
+        )
+    }
 }

@@ -41,20 +41,4 @@ class SettingsUseCasesTest {
         useCase(false)
         coVerify { repository.updateReceiveAlert(false) }
     }
-
-    // --- UpdateMinimumThreadsUseCase ---
-
-    @Test
-    fun `UpdateMinimumThreadsUseCase should call repository with given value`() = runTest {
-        val useCase = UpdateMinimumThreadsUseCase(repository)
-        useCase(4)
-        coVerify { repository.updateMinimumThreads(4) }
-    }
-
-    @Test
-    fun `UpdateMinimumThreadsUseCase should call repository with minimum value of 1`() = runTest {
-        val useCase = UpdateMinimumThreadsUseCase(repository)
-        useCase(1)
-        coVerify { repository.updateMinimumThreads(1) }
-    }
 }

@@ -41,7 +41,6 @@ class MainViewModelTest {
 
     private fun buildSettings(username: String) = AppSettings(
         showTimestamp = true,
-        minimumThreads = 2,
         receiveAlert = true,
         username = username,
         profileIconPath = "",

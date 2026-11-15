@@ -42,7 +42,6 @@ class HomeViewModelTest {
 
     private val fakeSettings = AppSettings(
         showTimestamp = true,
-        minimumThreads = 2,
         receiveAlert = true,
         username = "Vinicius",
         profileIconPath = "",

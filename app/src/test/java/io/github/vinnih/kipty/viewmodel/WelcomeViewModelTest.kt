@@ -35,7 +35,6 @@ class WelcomeViewModelTest {
 
     private val fakeSettings = AppSettings(
         showTimestamp = true,
-        minimumThreads = 2,
         receiveAlert = true,
         username = "User",
         profileIconPath = "/files/profile_icon.png",

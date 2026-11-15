@@ -33,7 +33,6 @@ class ConfigurationScreenTest {
 
     private val fakeSettings = AppSettings(
         showTimestamp = true,
-        minimumThreads = 4,
         receiveAlert = true,
         username = "Vinicius",
         profileIconPath = "",
